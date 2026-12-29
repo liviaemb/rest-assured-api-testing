@@ -4,18 +4,24 @@
 
 A valid JSON response can still describe the wrong post. This Java 21 suite checks the HTTP response, validates the [JSON Schema](src/test/resources/schemas/post.json) and verifies that each post belongs to the expected author.
 
-## Three examples, two targets
+## Seven scenarios, two targets
 
 | Request | Expected response | Checks |
 | --- | --- | --- |
 | GET /posts/1 | 200 | Post 1, author 1 and nonempty title and body |
 | GET /posts/11 | 200 | Post 11, author 2 and the same schema |
 | GET /posts/999999 | 404 | Empty JSON object |
+| POST /posts | 201 | Generated ID 101 and submitted fields |
+| PUT /posts/1 | 200 | Replacement title, body and author with the same ID |
+| PATCH /posts/11 | 200 | New title with original body, author and ID |
+| DELETE /posts/1 | 200 | Empty JSON object |
 
-The [Gherkin feature](src/test/resources/features/posts.feature) runs through Cucumber on the JUnit 5 Platform. Each scenario uses a fresh REST Assured request and checks the JSON content type.
+The [read](src/test/resources/features/posts.feature) and [write](src/test/resources/features/post-writes.feature) scenarios run through Cucumber on the JUnit 5 Platform. Each scenario uses a fresh REST Assured request and checks the JSON content type.
 
 - **Local** starts a loopback HTTP server on an ephemeral port for each scenario. Fictional data makes the suite repeatable and exercises the test harness independently of the public service.
-- **Live** sends the same three read-only requests to [JSONPlaceholder](https://jsonplaceholder.typicode.com/). Only this mode checks the external provider. No account or API key is required.
+- **Live** sends the same seven scenarios to [JSONPlaceholder](https://jsonplaceholder.typicode.com/). Only this mode checks the external provider. No account or API key is required.
+
+[JSONPlaceholder simulates writes](https://jsonplaceholder.typicode.com/guide/). Both targets return the simulated response without persisting changes. The PATCH scenario reads the original post before updating its title. Each scenario stands alone, so no test depends on a previous write.
 
 ## Run
 
@@ -30,6 +36,7 @@ Choose one of the following commands for a focused run. Each clean build replace
 ```sh
 mvn clean verify -Dcucumber.filter.tags="@smoke"
 mvn clean verify -Dcucumber.filter.tags="@negative"
+mvn clean verify -Dcucumber.filter.tags="@writes"
 mvn clean verify -Dapi.target=live
 ```
 

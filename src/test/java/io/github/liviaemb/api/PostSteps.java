@@ -2,7 +2,9 @@ package io.github.liviaemb.api;
 
 import io.cucumber.java.After;
 import io.cucumber.java.Before;
+import io.cucumber.java.en.Given;
 import io.cucumber.java.en.Then;
+import io.restassured.specification.RequestSpecification;
 import io.cucumber.java.en.When;
 import io.restassured.http.ContentType;
 import io.restassured.response.Response;
@@ -17,6 +19,7 @@ public class PostSteps {
     private PostFixture fixture;
     private String baseUrl;
     private Response response;
+    private Response original;
 
     @Before
     public void configure() throws IOException {
@@ -35,14 +38,65 @@ public class PostSteps {
         if (fixture != null) fixture.close();
     }
 
-    @When("I request post {int}")
-    public void getPost(int id) {
+    private RequestSpecification request() {
         var request = given().baseUri(baseUrl).accept(ContentType.JSON);
         String proxy = System.getProperty("https.proxyHost");
         if (fixture == null && proxy != null && !proxy.isBlank()) {
             request.proxy(proxy, Integer.getInteger("https.proxyPort", 443));
         }
-        response = request.get("/posts/{id}", id);
+        return request;
+    }
+
+    @When("I request post {int}")
+    public void getPost(int id) {
+        response = request().get("/posts/{id}", id);
+    }
+
+    @When("I create a post for author {int} with title {string} and body {string}")
+    public void create(int author, String title, String body) {
+        response = request().contentType(ContentType.JSON)
+            .body(Map.of("userId", author, "title", title, "body", body))
+            .post("/posts");
+    }
+
+    @When("I replace post {int} for author {int} with title {string} and body {string}")
+    public void replace(int id, int author, String title, String body) {
+        response = request().contentType(ContentType.JSON)
+            .body(Map.of("id", id, "userId", author, "title", title, "body", body))
+            .put("/posts/{id}", id);
+    }
+
+    @Given("I have retrieved post {int}")
+    public void remember(int id) {
+        getPost(id);
+        status(200);
+        schema();
+        response.then().body("id", equalTo(id));
+        original = response;
+    }
+
+    @When("I change only its title to {string}")
+    public void patch(String title) {
+        response = request().contentType(ContentType.JSON)
+            .body(Map.of("title", title))
+            .patch("/posts/{id}", original.jsonPath().getInt("id"));
+    }
+
+    @When("I delete post {int}")
+    public void delete(int id) {
+        response = request().delete("/posts/{id}", id);
+    }
+
+    @Then("the title is {string} and the body is {string}")
+    public void content(String title, String body) {
+        response.then().body("title", equalTo(title), "body", equalTo(body));
+    }
+
+    @Then("the new title is {string} with the original ID, author and body")
+    public void preservedFields(String title) {
+        var before = original.jsonPath();
+        identifiers(before.getInt("id"), before.getInt("userId"));
+        content(title, before.getString("body"));
     }
 
     @Then("the response status is {int}")
