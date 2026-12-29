@@ -1,19 +1,25 @@
 package io.github.liviaemb.api;
 
+import com.fasterxml.jackson.databind.JsonNode;
 import io.cucumber.java.After;
 import io.cucumber.java.Before;
 import io.cucumber.java.en.Given;
 import io.cucumber.java.en.Then;
-import io.restassured.specification.RequestSpecification;
 import io.cucumber.java.en.When;
 import io.restassured.http.ContentType;
 import io.restassured.response.Response;
+import io.restassured.specification.RequestSpecification;
 import java.io.IOException;
+import java.util.List;
 import java.util.Map;
+import java.util.stream.IntStream;
 
 import static io.restassured.RestAssured.given;
 import static io.restassured.module.jsv.JsonSchemaValidator.matchesJsonSchemaInClasspath;
+import static org.hamcrest.MatcherAssert.assertThat;
+import static org.hamcrest.Matchers.containsInAnyOrder;
 import static org.hamcrest.Matchers.equalTo;
+import static org.hamcrest.Matchers.everyItem;
 
 public class PostSteps {
     private PostFixture fixture;
@@ -47,8 +53,8 @@ public class PostSteps {
         return request;
     }
 
-    @When("I request post {int}")
-    public void getPost(int id) {
+    @When("I request post {word}")
+    public void getPost(String id) {
         response = request().get("/posts/{id}", id);
     }
 
@@ -68,7 +74,7 @@ public class PostSteps {
 
     @Given("I have retrieved post {int}")
     public void remember(int id) {
-        getPost(id);
+        getPost(String.valueOf(id));
         status(200);
         schema();
         response.then().body("id", equalTo(id));
@@ -117,5 +123,49 @@ public class PostSteps {
     @Then("the response is an empty JSON object")
     public void emptyObject() {
         response.then().body("", equalTo(Map.of()));
+    }
+
+    @When("I filter posts by author {string}")
+    public void filter(String author) {
+        response = request().queryParam("userId", author).get("/posts");
+    }
+
+    @Then("the response is an empty JSON array")
+    public void emptyArray() {
+        response.then().body("", equalTo(List.of()));
+    }
+
+    private void checkIds(Response rows, int first, int last) {
+        Integer[] expected = IntStream.rangeClosed(first, last).boxed().toArray(Integer[]::new);
+        rows.then().body("id", containsInAnyOrder(expected));
+    }
+
+    @Then("every post belongs to author {int} with IDs {int} through {int}")
+    public void checkPosts(int author, int first, int last) {
+        checkIds(response, first, last);
+        response.then().body("userId", everyItem(equalTo(author)));
+        for (var row : response.as(JsonNode.class)) {
+            assertThat(row.toString(), matchesJsonSchemaInClasspath("schemas/post.json"));
+        }
+    }
+
+    @When("I retrieve its nested comments")
+    public void nestedComments() {
+        response = request().get("/posts/{id}/comments", original.jsonPath().getInt("id"));
+    }
+
+    @Then("both routes return comments {int} through {int} for that post")
+    public void compareComments(int first, int last) {
+        int postId = original.jsonPath().getInt("id");
+        Response filtered = request().queryParam("postId", postId).get("/comments");
+        for (Response rows : List.of(response, filtered)) {
+            rows.then().statusCode(200).contentType(ContentType.JSON)
+                .body(matchesJsonSchemaInClasspath("schemas/comments.json"))
+                .body("postId", everyItem(equalTo(postId)));
+            checkIds(rows, first, last);
+        }
+        List<Map<String, Object>> nested = response.jsonPath().getList("");
+        List<Map<String, Object>> queried = filtered.jsonPath().getList("");
+        assertThat(queried, containsInAnyOrder(nested.toArray()));
     }
 }
