@@ -54,7 +54,23 @@ mvn clean verify -Dapi.target=live
 
 ## Reports and CI
 
-Pull requests and pushes to master run the local suite. In GitHub Actions, select **API checks → Run workflow → live** to check the public provider. Download the report artifact within 14 days and open `allure-report/index.html`. It includes the Surefire XML and raw Allure results alongside the portable report.
+Pull requests and pushes to master run all 19 scenarios locally. In GitHub Actions, choose **API checks → Run workflow**. Select the target (local or live) and one suite.
+
+| Suite | Scenarios | Focus |
+| --- | ---: | --- |
+| full | 19 | All scenarios |
+| smoke | 3 | Known posts |
+| negative | 7 | Missing resources and unmatched filters |
+| collections | 7 | Filters and comment routes |
+| relationships | 2 | Nested and filtered comments |
+| writes | 4 | Simulated CRUD writes |
+| data-driven | 15 | Scenario Outline examples |
+
+Tags overlap. The Actions summary counts each executed scenario once and checks that Surefire and Allure agree. The report records the target, suite, commit and run URL.
+
+Open an Allure scenario and expand its request steps to inspect HTTP evidence. Each attachment records the target, method, route, outcome and elapsed milliseconds. The filter omits query strings, headers and bodies. Elapsed time includes client overhead and should not be used as a performance benchmark.
+
+Download the report artifact within 14 days and open `allure-report/index.html`. It includes the Surefire XML and raw Allure results alongside the portable report.
 
 To generate the same HTML locally after a test run, use Node.js 24 and npm.
 

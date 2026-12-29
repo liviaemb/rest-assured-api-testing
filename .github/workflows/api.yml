@@ -5,6 +5,11 @@ on:
     branches: [master]
   workflow_dispatch:
     inputs:
+      suite:
+        description: Scenario selection
+        type: choice
+        options: [full, smoke, negative, collections, relationships, writes, data-driven]
+        default: full
       target:
         description: API target
         type: choice
@@ -19,6 +24,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     env:
+      API_SUITE: ${{ inputs.suite || 'full' }}
       API_TARGET: ${{ inputs.target || 'local' }}
     steps:
       - uses: actions/checkout@v6
@@ -31,7 +37,15 @@ jobs:
         with:
           node-version: 24
       - name: Run API scenarios
-        run: mvn -B -ntp clean verify -Dapi.target="$API_TARGET"
+        run: |
+          args=("-Dapi.target=$API_TARGET")
+          if [[ "$API_SUITE" != full ]]; then
+            args+=("-Dcucumber.filter.tags=@$API_SUITE")
+          fi
+          mvn -B -ntp clean verify "${args[@]}"
+      - name: Summarize scenarios and verify Allure counts
+        if: always() && hashFiles('target/surefire-reports/TEST-*.xml') != ''
+        run: python3 scripts/summary.py
       - name: Generate portable Allure report
         if: always() && hashFiles('target/allure-results/*-result.json') != ''
         run: |
@@ -41,7 +55,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v7
         with:
-          name: api-reports-${{ env.API_TARGET }}
+          name: api-reports-${{ env.API_TARGET }}-${{ env.API_SUITE }}
           retention-days: 14
           if-no-files-found: error
           path: |
