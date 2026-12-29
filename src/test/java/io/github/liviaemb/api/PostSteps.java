@@ -37,8 +37,12 @@ public class PostSteps {
 
     @When("I request post {int}")
     public void getPost(int id) {
-        response = given().baseUri(baseUrl).accept(ContentType.JSON)
-            .get("/posts/{id}", id);
+        var request = given().baseUri(baseUrl).accept(ContentType.JSON);
+        String proxy = System.getProperty("https.proxyHost");
+        if (fixture == null && proxy != null && !proxy.isBlank()) {
+            request.proxy(proxy, Integer.getInteger("https.proxyPort", 443));
+        }
+        response = request.get("/posts/{id}", id);
     }
 
     @Then("the response status is {int}")

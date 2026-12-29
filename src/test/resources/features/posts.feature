@@ -2,7 +2,7 @@
 Feature: Retrieve a post by ID
 
   @smoke
-  Scenario Outline: Return the requested post and its author
+  Scenario Outline: Return post <id> for author <author>
     When I request post <id>
     Then the response status is 200
     And the response matches the post schema
