@@ -44,11 +44,11 @@ mvn clean verify
 Choose one of the following commands for a focused run. Each clean build replaces the previous results.
 
 ```sh
-mvn clean verify -Dcucumber.filter.tags="@smoke"
-mvn clean verify -Dcucumber.filter.tags="@negative"
-mvn clean verify -Dcucumber.filter.tags="@collections"
-mvn clean verify -Dcucumber.filter.tags="@relationships"
-mvn clean verify -Dcucumber.filter.tags="@writes"
+mvn clean verify -Dgroups="smoke"
+mvn clean verify -Dgroups="negative"
+mvn clean verify -Dgroups="collections"
+mvn clean verify -Dgroups="relationships"
+mvn clean verify -Dgroups="writes"
 mvn clean verify -Dapi.target=live
 ```
 
