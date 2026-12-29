@@ -1,8 +1,27 @@
 # REST Assured API Testing
 
 [![API checks](https://github.com/liviaemb/rest-assured-api-testing/actions/workflows/api.yml/badge.svg?branch=master)](https://github.com/liviaemb/rest-assured-api-testing/actions/workflows/api.yml)
+![Java 21](https://img.shields.io/badge/Java-21-22577A)
+![REST Assured 5.5.6](https://img.shields.io/badge/REST_Assured-5.5.6-24724A)
+![Cucumber](https://img.shields.io/badge/BDD-Cucumber-286641)
+![Allure 3](https://img.shields.io/badge/Allure-3-6646A3)
 
 A valid JSON response can still describe the wrong post. This Java 21 suite checks the HTTP response, validates the [JSON Schema](src/test/resources/schemas/post.json) and verifies that each post belongs to the expected author.
+
+## Allure results
+
+In this run against JSONPlaceholder, all 19 scenarios passed. The three groups cover 8 single-post lookups, 7 collection and relationship checks, and 4 simulated writes. The [CI badge](https://github.com/liviaemb/rest-assured-api-testing/actions/workflows/api.yml) tracks the separate local checks on master.
+
+![Allure overview showing 19 passing scenarios across three groups](docs/images/allure-overview.png)
+
+<details>
+<summary>Inspect the four simulated writes</summary>
+
+![Allure results for creating, replacing, partially updating and deleting posts](docs/images/allure-writes.png)
+
+The PUT and PATCH scenarios catch different regressions. PUT checks that the response reflects the replacement fields. PATCH checks that changing the title leaves the original body, author and post ID intact.
+
+</details>
 
 ## 19 scenarios, two targets
 
@@ -49,6 +68,7 @@ mvn clean verify -Dgroups="negative"
 mvn clean verify -Dgroups="collections"
 mvn clean verify -Dgroups="relationships"
 mvn clean verify -Dgroups="writes"
+mvn clean verify -Dgroups="data-driven"
 mvn clean verify -Dapi.target=live
 ```
 
@@ -70,6 +90,19 @@ Tags overlap. The Actions summary counts each executed scenario once and checks 
 
 Open an Allure scenario and expand its request steps to inspect HTTP evidence. Each attachment records the target, method, route, outcome and elapsed milliseconds. The filter omits query strings, headers and bodies. Elapsed time includes client overhead and should not be used as a performance benchmark.
 
+### Reading an HTTP attachment
+
+This local example passes because a missing post should return HTTP 404. The scenario also checks that the response is an empty JSON object. The route template keeps the same label across all five invalid IDs.
+
+```text
+Target: local
+Request: GET /posts/{id}
+Result: HTTP 404
+Elapsed: 22 ms
+```
+
+### Open the report
+
 Download the report artifact within 14 days and open `allure-report/index.html`. It includes the Surefire XML and raw Allure results alongside the portable report.
 
 To generate the same HTML locally after a test run, use Node.js 24 and npm.
@@ -82,6 +115,7 @@ npx --yes allure@3.34.1 awesome target/allure-results --single-file --output tar
 
 - [ApiTest](src/test/java/io/github/liviaemb/api/ApiTest.java) selects the Cucumber engine and feature directory.
 - [PostSteps](src/test/java/io/github/liviaemb/api/PostSteps.java) selects the target, sends requests and checks responses.
+- [HttpEvidence](src/test/java/io/github/liviaemb/api/HttpEvidence.java) attaches request metadata to the corresponding Allure step.
 - [PostFixture](src/test/java/io/github/liviaemb/api/PostFixture.java) owns the local HTTP server and its sample records.
 
 [MIT License](LICENSE)
