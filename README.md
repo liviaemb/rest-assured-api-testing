@@ -4,24 +4,34 @@
 
 A valid JSON response can still describe the wrong post. This Java 21 suite checks the HTTP response, validates the [JSON Schema](src/test/resources/schemas/post.json) and verifies that each post belongs to the expected author.
 
-## Seven scenarios, two targets
+## 19 scenarios, two targets
 
 | Request | Expected response | Checks |
 | --- | --- | --- |
 | GET /posts/1 | 200 | Post 1, author 1 and nonempty title and body |
 | GET /posts/11 | 200 | Post 11, author 2 and the same schema |
-| GET /posts/999999 | 404 | Empty JSON object |
+| GET /posts/100 | 200 | Last post in the sample dataset, author 10 |
+| GET /posts/{id} | 404 | Empty object for 0, -1, abc, 101 and 999999 |
+| GET /posts?userId={author} | 200 | Exact post IDs, schema and ownership for authors 1, 2 and 10 |
+| GET /posts?userId={value} | 200 | Empty array for 0 and abc |
+| GET /posts/{id}/comments and /comments?postId={id} | 200 | Both routes agree on the five comments for each of posts 1 and 11 |
 | POST /posts | 201 | Generated ID 101 and submitted fields |
 | PUT /posts/1 | 200 | Replacement title, body and author with the same ID |
 | PATCH /posts/11 | 200 | New title with original body, author and ID |
 | DELETE /posts/1 | 200 | Empty JSON object |
 
-The [read](src/test/resources/features/posts.feature) and [write](src/test/resources/features/post-writes.feature) scenarios run through Cucumber on the JUnit 5 Platform. Each scenario uses a fresh REST Assured request and checks the JSON content type.
+The [read](src/test/resources/features/posts.feature), [collection](src/test/resources/features/collections.feature) and [write](src/test/resources/features/post-writes.feature) scenarios run through Cucumber on the JUnit 5 Platform. Each scenario uses a fresh REST Assured request and checks the JSON content type.
 
 - **Local** starts a loopback HTTP server on an ephemeral port for each scenario. Fictional data makes the suite repeatable and exercises the test harness independently of the public service.
-- **Live** sends the same seven scenarios to [JSONPlaceholder](https://jsonplaceholder.typicode.com/). Only this mode checks the external provider. No account or API key is required.
+- **Live** sends the same 19 scenarios to [JSONPlaceholder](https://jsonplaceholder.typicode.com/). Only this mode checks the external provider. No account or API key is required.
 
 [JSONPlaceholder simulates writes](https://jsonplaceholder.typicode.com/guide/). Both targets return the simulated response without persisting changes. The PATCH scenario reads the original post before updating its title. Each scenario stands alone, so no test depends on a previous write.
+
+## Why check the whole collection?
+
+A filter can return HTTP 200 and still leak another author's posts or omit a record. The suite checks every post against the schema and compares the complete ID set in any order, including duplicate detection. For comments, it validates [the comment contract](src/test/resources/schemas/comments.json), the parent ID and the full records from both routes.
+
+The expected ID ranges describe JSONPlaceholder’s sample dataset. Review those assumptions if the provider changes its data. An unknown post returns `404 {}`. A filter with no matches returns `200 []`.
 
 ## Run
 
@@ -36,6 +46,8 @@ Choose one of the following commands for a focused run. Each clean build replace
 ```sh
 mvn clean verify -Dcucumber.filter.tags="@smoke"
 mvn clean verify -Dcucumber.filter.tags="@negative"
+mvn clean verify -Dcucumber.filter.tags="@collections"
+mvn clean verify -Dcucumber.filter.tags="@relationships"
 mvn clean verify -Dcucumber.filter.tags="@writes"
 mvn clean verify -Dapi.target=live
 ```
