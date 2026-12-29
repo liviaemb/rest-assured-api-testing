@@ -45,7 +45,8 @@ public class PostSteps {
     }
 
     private RequestSpecification request() {
-        var request = given().baseUri(baseUrl).accept(ContentType.JSON);
+        var request = given().baseUri(baseUrl).accept(ContentType.JSON)
+            .filter(new HttpEvidence(fixture == null ? "live" : "local"));
         String proxy = System.getProperty("https.proxyHost");
         if (fixture == null && proxy != null && !proxy.isBlank()) {
             request.proxy(proxy, Integer.getInteger("https.proxyPort", 443));
