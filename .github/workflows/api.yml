@@ -40,7 +40,7 @@ jobs:
         run: |
           args=("-Dapi.target=$API_TARGET")
           if [[ "$API_SUITE" != full ]]; then
-            args+=("-Dcucumber.filter.tags=@$API_SUITE")
+            args+=("-Dgroups=$API_SUITE")
           fi
           mvn -B -ntp clean verify "${args[@]}"
       - name: Summarize scenarios and verify Allure counts
